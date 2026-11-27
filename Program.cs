@@ -1,102 +1,179 @@
 ﻿using System;
-using System.Text;
 
-public interface ICipher
+interface IFigure
 {
-    string Encode(string text);
-    string Decode(string text);
+    void MoveHorizontal(double dx);
+    void MoveVertical(double dy);
+    void ChangeColor(string newColor);
+    bool IsVisible();
+    void Show();
 }
 
-public class ACipher : ICipher
+abstract class Figure : IFigure
 {
-    private const string Upper = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ";
-    private const string Lower = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя";
-    private const int N = 33;
+    protected string color;
+    protected bool visible;
 
-    private static string Shift(string text, int step)
+    public Figure(string color, bool visible)
     {
-        var sb = new StringBuilder();
-        foreach (char c in text)
-        {
-            int i = Upper.IndexOf(c);
-            if (i >= 0)
-            {
-                sb.Append(Upper[(i + step + N) % N]);
-                continue;
-            }
-
-            i = Lower.IndexOf(c);
-            if (i >= 0)
-                sb.Append(Lower[(i + step + N) % N]);
-            else
-                sb.Append(c);
-        }
-        return sb.ToString();
+        this.color = color;
+        this.visible = visible;
     }
 
-    public string Encode(string text) => Shift(text, 1);
-    public string Decode(string text) => Shift(text, -1);
-}
+    public abstract void MoveHorizontal(double dx);
+    public abstract void MoveVertical(double dy);
 
-public class BCipher : ICipher
-{
-    private const string Upper = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ";
-    private const string Lower = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя";
-    private const int N = 33;
-
-    private static string Mirror(string text)
+    public void ChangeColor(string newColor)
     {
-        var sb = new StringBuilder();
-        foreach (char c in text)
-        {
-            int i = Upper.IndexOf(c);
-            if (i >= 0)
-            {
-                sb.Append(Upper[N - 1 - i]);
-                continue;
-            }
-
-            i = Lower.IndexOf(c);
-            if (i >= 0)
-                sb.Append(Lower[N - 1 - i]);
-            else
-                sb.Append(c);
-        }
-        return sb.ToString();
+        color = newColor;
     }
 
-    public string Encode(string text) => Mirror(text);
-    public string Decode(string text) => Mirror(text);
+    public bool IsVisible()
+    {
+        return visible;
+    }
+
+    public virtual void Show()
+    {
+        Console.WriteLine("Цвет: " + color);
+        if (visible)
+            Console.WriteLine("Состояние: видимая");
+        else
+            Console.WriteLine("Состояние: невидимая");
+    }
 }
 
-public class Program
+class Point : Figure
 {
-    private static void Demo(string name, ICipher cipher, string source)
-    {
-        string encoded = cipher.Encode(source);
-        string decoded = cipher.Decode(encoded);
+    protected double x;
+    protected double y;
 
-        Console.WriteLine($"=== {name} ===");
-        Console.WriteLine($"Исходная строка:  {source}");
-        Console.WriteLine($"Зашифрованная:    {encoded}");
-        Console.WriteLine($"Расшифрованная:   {decoded}");
-        Console.WriteLine($"Совпадает с исходной: {source == decoded}");
+    public Point() : base("чёрный", true)
+    {
+        x = 0;
+        y = 0;
+    }
+
+    public Point(double x, double y, string color, bool visible) : base(color, visible)
+    {
+        this.x = x;
+        this.y = y;
+    }
+
+    public override void MoveHorizontal(double dx)
+    {
+        x = x + dx;
+    }
+
+    public override void MoveVertical(double dy)
+    {
+        y = y + dy;
+    }
+
+    public void Move(double dx, double dy)
+    {
+        x = x + dx;
+        y = y + dy;
+    }
+
+    public virtual double Area()
+    {
+        return 0;
+    }
+
+    public override void Show()
+    {
+        base.Show();
+        Console.WriteLine("Координаты: (" + x + "; " + y + ")");
+    }
+}
+
+class Circle : Point
+{
+    private double radius;
+
+    public Circle(double x, double y, double radius, string color, bool visible)
+        : base(x, y, color, visible)
+    {
+        this.radius = radius;
+    }
+
+    public override double Area()
+    {
+        return Math.PI * radius * radius;
+    }
+
+    public override void Show()
+    {
+        Console.WriteLine("Фигура: окружность");
+        base.Show();
+        Console.WriteLine("Радиус: " + radius);
+        Console.WriteLine("Площадь: " + Area());
+    }
+}
+
+class Rectangle : Point
+{
+    private double width;
+    private double height;
+
+    public Rectangle(double x, double y, double width, double height, string color, bool visible)
+        : base(x, y, color, visible)
+    {
+        this.width = width;
+        this.height = height;
+    }
+
+    public override double Area()
+    {
+        return width * height;
+    }
+
+    public override void Show()
+    {
+        Console.WriteLine("Фигура: прямоугольник");
+        base.Show();
+        Console.WriteLine("Ширина: " + width);
+        Console.WriteLine("Высота: " + height);
+        Console.WriteLine("Площадь: " + Area());
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+        Point p = new Point(1, 2, "красный", true);
+        Circle c = new Circle(0, 0, 5, "синий", true);
+        Rectangle r = new Rectangle(2, 3, 4, 6, "зелёный", false);
+
+        Console.WriteLine("--- Точка ---");
+        p.Show();
+        p.MoveHorizontal(5);
+        p.MoveVertical(-2);
+        p.ChangeColor("жёлтый");
+        Console.WriteLine("После изменений:");
+        p.Show();
+
         Console.WriteLine();
-    }
+        Console.WriteLine("--- Окружность ---");
+        c.Show();
+        c.Move(3, 4);
+        c.ChangeColor("чёрный");
+        Console.WriteLine("После изменений:");
+        c.Show();
 
-    public static void Main()
-    {
-        Console.OutputEncoding = Encoding.UTF8;
+        Console.WriteLine();
+        Console.WriteLine("--- Прямоугольник ---");
+        r.Show();
+        r.MoveHorizontal(10);
+        r.MoveVertical(1);
+        r.ChangeColor("белый");
+        Console.WriteLine("После изменений:");
+        r.Show();
+        Console.WriteLine("Видимый ли прямоугольник: " + r.IsVisible());
 
-        string text = "Привет, Мир! Съешь ещё этих мягких булок, Ёж.";
-
-        ICipher a = new ACipher();
-        ICipher b = new BCipher();
-
-        Demo("ACipher (сдвиг на 1)", a, text);
-        Demo("BCipher (зеркальная замена)", b, text);
-
-        Console.WriteLine("А -> " + a.Encode("А"));
-        Console.WriteLine("В -> " + b.Encode("В"));
     }
 }
