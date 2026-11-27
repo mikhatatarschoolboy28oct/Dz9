@@ -1,141 +1,175 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 
-interface IFigure
+class Player
 {
-    void MoveHorizontal(double dx);
-    void MoveVertical(double dy);
-    void ChangeColor(string newColor);
-    bool IsVisible();
-    void Show();
-}
+    public string Name;
 
-abstract class Figure : IFigure
-{
-    protected string color;
-    protected bool visible;
-
-    public Figure(string color, bool visible)
+    public Player(string name)
     {
-        this.color = color;
-        this.visible = visible;
-    }
-
-    public abstract void MoveHorizontal(double dx);
-    public abstract void MoveVertical(double dy);
-
-    public void ChangeColor(string newColor)
-    {
-        color = newColor;
-    }
-
-    public bool IsVisible()
-    {
-        return visible;
-    }
-
-    public virtual void Show()
-    {
-        Console.WriteLine("Цвет: " + color);
-        if (visible)
-            Console.WriteLine("Состояние: видимая");
-        else
-            Console.WriteLine("Состояние: невидимая");
+        Name = name;
     }
 }
 
-class Point : Figure
+class Team
 {
-    protected double x;
-    protected double y;
+    public string Name;
+    public List<Player> Players = new List<Player>();
+    public int Score;
+    public int LastResult;
 
-    public Point() : base("чёрный", true)
+    public Team(string name)
     {
-        x = 0;
-        y = 0;
-    }
-
-    public Point(double x, double y, string color, bool visible) : base(color, visible)
-    {
-        this.x = x;
-        this.y = y;
-    }
-
-    public override void MoveHorizontal(double dx)
-    {
-        x = x + dx;
-    }
-
-    public override void MoveVertical(double dy)
-    {
-        y = y + dy;
-    }
-
-    public void Move(double dx, double dy)
-    {
-        x = x + dx;
-        y = y + dy;
-    }
-
-    public virtual double Area()
-    {
-        return 0;
-    }
-
-    public override void Show()
-    {
-        base.Show();
-        Console.WriteLine("Координаты: (" + x + "; " + y + ")");
+        Name = name;
+        for (int i = 1; i <= 15; i++)
+        {
+            Players.Add(new Player(name + " игрок " + i));
+        }
     }
 }
 
-class Circle : Point
+abstract class Game
 {
-    private double radius;
+    protected static Random rnd = new Random();
+    public string Name;
 
-    public Circle(double x, double y, double radius, string color, bool visible)
-        : base(x, y, color, visible)
+    public Game(string name)
     {
-        this.radius = radius;
+        Name = name;
     }
 
-    public override double Area()
-    {
-        return Math.PI * radius * radius;
-    }
+    protected abstract int PlayerResult();
 
-    public override void Show()
+    public void Play(List<Team> teams)
     {
-        Console.WriteLine("Фигура: окружность");
-        base.Show();
-        Console.WriteLine("Радиус: " + radius);
-        Console.WriteLine("Площадь: " + Area());
+        Console.WriteLine("=== Игра: " + Name + " ===");
+
+        foreach (Team t in teams)
+        {
+            t.LastResult = 0;
+            foreach (Player p in t.Players)
+            {
+                t.LastResult += PlayerResult();
+            }
+        }
+
+        List<Team> sorted = teams.OrderByDescending(t => t.LastResult).ToList();
+        int[] points = { 4, 3, 2, 1 };
+
+        for (int i = 0; i < sorted.Count; i++)
+        {
+            sorted[i].Score += points[i];
+            Console.WriteLine((i + 1) + " место: " + sorted[i].Name +
+                " (результат " + sorted[i].LastResult + ", очков получено " + points[i] + ")");
+        }
+        Console.WriteLine();
     }
 }
 
-class Rectangle : Point
+class Beach : Game
 {
-    private double width;
-    private double height;
+    public Beach() : base("Пляж") { }
 
-    public Rectangle(double x, double y, double width, double height, string color, bool visible)
-        : base(x, y, color, visible)
+    protected override int PlayerResult()
     {
-        this.width = width;
-        this.height = height;
+        return rnd.Next(0, 11);
+    }
+}
+
+class Mousetrap : Game
+{
+    public Mousetrap() : base("Мышеловка") { }
+
+    protected override int PlayerResult()
+    {
+        return rnd.Next(0, 8);
+    }
+}
+
+class Sea : Game
+{
+    public Sea() : base("Море") { }
+
+    protected override int PlayerResult()
+    {
+        return rnd.Next(1, 12);
+    }
+}
+
+class Fishing : Game
+{
+    public Fishing() : base("Рыбалка") { }
+
+    protected override int PlayerResult()
+    {
+        return rnd.Next(0, 9);
+    }
+}
+
+class Postmen : Game
+{
+    public Postmen() : base("Почтальоны") { }
+
+    protected override int PlayerResult()
+    {
+        return rnd.Next(2, 10);
+    }
+}
+
+class Slide : Game
+{
+    public Slide() : base("Горка") { }
+
+    protected override int PlayerResult()
+    {
+        return rnd.Next(0, 13);
+    }
+}
+
+class TugOfWar : Game
+{
+    public TugOfWar() : base("Перетягивание каната") { }
+
+    protected override int PlayerResult()
+    {
+        return rnd.Next(1, 15);
+    }
+}
+
+class BigRaces
+{
+    private List<Team> teams = new List<Team>();
+    private List<Game> games = new List<Game>();
+
+    public void AddTeam(Team team)
+    {
+        teams.Add(team);
     }
 
-    public override double Area()
+    public void AddGame(Game game)
     {
-        return width * height;
+        games.Add(game);
     }
 
-    public override void Show()
+    public void Start()
     {
-        Console.WriteLine("Фигура: прямоугольник");
-        base.Show();
-        Console.WriteLine("Ширина: " + width);
-        Console.WriteLine("Высота: " + height);
-        Console.WriteLine("Площадь: " + Area());
+        Console.WriteLine("Шоу «Большие гонки» начинается!");
+        Console.WriteLine();
+
+        foreach (Game g in games)
+        {
+            g.Play(teams);
+        }
+
+        Console.WriteLine("=== Итоги ===");
+        List<Team> result = teams.OrderByDescending(t => t.Score).ToList();
+        for (int i = 0; i < result.Count; i++)
+        {
+            Console.WriteLine((i + 1) + " место: " + result[i].Name + " - " + result[i].Score + " очков");
+        }
+        Console.WriteLine();
+        Console.WriteLine("Победитель: " + result[0].Name);
     }
 }
 
@@ -145,35 +179,21 @@ class Program
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-        Point p = new Point(1, 2, "красный", true);
-        Circle c = new Circle(0, 0, 5, "синий", true);
-        Rectangle r = new Rectangle(2, 3, 4, 6, "зелёный", false);
+        BigRaces show = new BigRaces();
 
-        Console.WriteLine("--- Точка ---");
-        p.Show();
-        p.MoveHorizontal(5);
-        p.MoveVertical(-2);
-        p.ChangeColor("жёлтый");
-        Console.WriteLine("После изменений:");
-        p.Show();
+        show.AddTeam(new Team("Россия"));
+        show.AddTeam(new Team("Франция"));
+        show.AddTeam(new Team("Китай"));
+        show.AddTeam(new Team("Казахстан"));
 
-        Console.WriteLine();
-        Console.WriteLine("--- Окружность ---");
-        c.Show();
-        c.Move(3, 4);
-        c.ChangeColor("чёрный");
-        Console.WriteLine("После изменений:");
-        c.Show();
+        show.AddGame(new Beach());
+        show.AddGame(new Mousetrap());
+        show.AddGame(new Sea());
+        show.AddGame(new Fishing());
+        show.AddGame(new Postmen());
+        show.AddGame(new Slide());
+        show.AddGame(new TugOfWar());
 
-        Console.WriteLine();
-        Console.WriteLine("--- Прямоугольник ---");
-        r.Show();
-        r.MoveHorizontal(10);
-        r.MoveVertical(1);
-        r.ChangeColor("белый");
-        Console.WriteLine("После изменений:");
-        r.Show();
-        Console.WriteLine("Видимый ли прямоугольник: " + r.IsVisible());
-
+        show.Start();
     }
 }
